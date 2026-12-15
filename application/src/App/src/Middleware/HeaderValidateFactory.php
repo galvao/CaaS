@@ -12,8 +12,6 @@ class HeaderValidateFactory
 {
     public function __invoke($container): HeaderValidateMiddleware
     {
-        (Dotenv::createImmutable(__DIR__ . '/../../../..'))->load();
-
         return new HeaderValidateMiddleware($container->get('DbAdapter'));
     }
 }

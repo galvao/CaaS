@@ -18,6 +18,7 @@ use Psr\Container\ContainerInterface;
 use App\Middleware\{
     AuthMiddleware,
     CounterMiddleware,
+    EnvLoaderMiddleware,
     HeaderValidateMiddleware,
 };
 
@@ -26,6 +27,7 @@ return function (Application $app, MiddlewareFactory $factory, ContainerInterfac
     $app->pipe(ServerUrlMiddleware::class);
     $app->pipe(RouteMiddleware::class);
 
+    $app->pipe(EnvLoaderMiddleware::class);
     $app->pipe(HeaderValidateMiddleware::class);
     $app->pipe(AuthMiddleware::class);
     $app->pipe(CounterMiddleware::class);

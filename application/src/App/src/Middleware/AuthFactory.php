@@ -12,8 +12,6 @@ class AuthFactory
 {
     public function __invoke($container): AuthMiddleware
     {
-        (Dotenv::createImmutable(__DIR__ . '/../../../..'))->load();
-
         return new AuthMiddleware($container->get('DbAdapter'));
     }
 }
