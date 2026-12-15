@@ -1,0 +1,2 @@
+CREATE DATABASE caas WITH ENCODING='utf8' OWNER='caas';
+

@@ -1,0 +1,6 @@
+[submodule "libzupt"]
+	path = libzupt
+	url = https://github.com/cabelo/libzupt.git
+[submodule "application/libzupt"]
+	path = application/libzupt
+	url = https://github.com/cabelo/libzupt.git

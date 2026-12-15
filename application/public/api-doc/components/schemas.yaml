@@ -1,0 +1,125 @@
+domNode:
+    description: DOM Node (as shown in the Highlight API)
+    type: string
+    pattern: ^([a-z]+[a-z0-9#\.]+)+
+    maxLength: 40
+    example: "p.content"
+datetime:
+    description: DateTime
+    type: string
+    format: date-time
+anObject:
+    description: Annotation Object
+    type: object
+    schema:
+        type: object
+        properties:
+            id:
+                type: integer
+            highlight_id:
+                type: integer
+            content:
+                type: string
+        required: ["id", "highlight_id", "content"]
+        additionalProperties: false
+    example:
+        {
+            "id": 12,
+            "highlight_id": 17,
+            "content": "Lorem ipsum..."
+        }
+bmObject:
+    description: Bookmark Object
+    type: object
+    schema:
+        type: object
+        properties:
+            id:
+                type: integer
+            folder_id:
+                type: integer
+            url:
+                type: object
+                properties:
+                    proto:
+                        type: string
+                        pattern: ^a-z+$
+                        minLength: 3
+                        maxLength: 5
+                    username:
+                        type: string
+                        maxLength: 60
+                    password:
+                        type: string
+                        maxLength: 60
+                    host:
+                        type: string
+                        maxLength: 255
+                    port:
+                        type: number
+                        format: integer
+                    path:
+                        type: string
+                        maxLength: 60
+                    search:
+                        type: string
+                        maxLength: 100
+                    anchor:
+                        type: string
+                        maxLength: 20
+                required: ["proto", "host", "path"]
+                additionalProperties: false
+            title:
+                type: string
+                maxLength: 255
+    example:
+        {
+            "id": 12,
+            "folder_id": 70,
+            "url": {
+                "proto": "https",
+                "host": "developer.mozilla.org",
+                "path": "/"
+            },
+            "title": "MDN"
+        }
+hlObject:
+    description: Highlight Object
+    type: object
+    schema:
+        type: object
+        properties:
+            id:
+                type: integer
+            url_id:
+                type: integer
+            start_position:
+                type: integer
+            end_position:
+                type: integer
+            start_node:
+                $ref: '#/domNode'
+            end_node:
+                $ref: '#/domNode'
+            parent_node:
+                $ref: '#/domNode'
+            prev_sibling_node:
+                $ref: '#/domNode'
+            next_sibling_node:
+                $ref: '#/domNode'
+            content:
+                type: string
+            created_at:
+                $ref: '#/datetime'
+            updated_at:
+                $ref: '#/datetime'
+            deleted_at:
+                $ref: '#/datetime'
+    example:
+        {
+            "id": 12,
+            "url_id": 17,
+            "start_position": 6,
+            "end_position": 40,
+            "content": "Lorem ipsum..."
+        }

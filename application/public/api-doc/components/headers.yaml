@@ -1,0 +1,45 @@
+caas-ip-addr:
+    in: header
+    description: The client's IP Address
+    required: true
+    schema:
+        type: string
+    example: '189.6.208.218'
+caas-identity:
+    in: header
+    description: UUIDv7 to identify the client
+    required: true
+    schema:
+        type: string
+        format: uuid
+    example: "01a1fba9-c957-776d-9b29-599f49469965"
+caas-credential:
+    in: header
+    description: Client's password
+    required: true
+    schema:
+        type: string
+    example: "my_secret_password"
+caas-algo:
+    in: header
+    description: Hashing algorithm
+    required: true
+    schema:
+        type: string
+    example: 'sha512'
+caas-method:
+    in: header
+    description: Encruption/Decryption method
+    required: true
+    schema:
+        type: string
+    example: 'argon2id'
+caas-offending-headers:
+    in: header
+    description: Failed Header(s)
+    required: true
+    schema:
+        type: array
+        items:
+            type: string
+        example: ['caas-identity']

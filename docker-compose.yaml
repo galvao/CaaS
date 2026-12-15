@@ -1,0 +1,22 @@
+services:
+  database:
+    build: database/.
+    environment:
+      - POSTGRES_PASSWORD=p1g2s3q4l
+    restart: "unless-stopped"
+    shm_size: 128mb
+    ports:
+      - 5433:5432
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    container_name: "caas-db"
+  application:
+    build: application/.
+    restart: "unless-stopped"
+    ports:
+      - 8081:80
+    volumes:
+      - ./application:/var/www/html/CaaS
+    container_name: "caas-app"
+volumes:
+  pg_data:

@@ -1,0 +1,3 @@
+POST http://caas/v1/token
+Caas-Credential: nl/u30uYmHWFmy8tLXrrtQ==
+Caas-Key: fSqRcb4tesVyaHcDlFEAjEbfXd-eLjWgMmRyBnL4p5g

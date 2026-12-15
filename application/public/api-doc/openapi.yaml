@@ -1,0 +1,214 @@
+openapi: 3.2.1
+info:
+    title: CaaS
+    version: 1.0.0-alpha
+    summary: Cryptography as a Service
+    description: Cryptography as a Service - An API to hash/encrypt/decrypt data
+    contact:
+        name: Er Galvão Abbott
+        url: https://galvao.eti.br
+        email: galvao@php.net
+    license:
+        name: Apache-2.0
+        identifier: Apache-2.0
+servers:
+    - url: http://{host}:{port}/v{version}
+      description: Development
+      variables:
+          host:
+              default: 'caas'
+          port:
+              enum:
+                  - '80'
+                  - '8080'
+                  - '8081'
+                  - '8088'
+                  - '443'
+                  - '4010'
+              default: '8081'
+          version:
+              default: '1'
+    - url: http://{host}:{port}/v{version}
+      description: Mock
+      variables:
+          host:
+              default: localhost
+          port:
+              enum:
+                  - '80'
+                  - '8080'
+                  - '8088'
+                  - '443'
+                  - '4010'
+              default: '4010'
+          version:
+              default: '1'
+    - url: https://{host}:{port}/v{version}
+      description: Production
+      variables:
+          host:
+              default: localhost
+          port:
+              enum:
+                  - '80'
+                  - '8080'
+                  - '8081'
+                  - '8088'
+                  - '443'
+                  - '4010'
+              default: '443'
+          version:
+              default: '1'
+tags:
+    - name: decode
+      description: Decryption
+    - name: encode
+      description: Hash/Encryption
+    - name: signup
+      description: Fetch access data
+paths:
+    /signup:
+        post:
+            operationId: signup
+            tags:
+                - signup
+            description: Serves a UUID and password to the client
+            responses:
+                '201':
+                    description: Created
+                    headers:
+                        caas-identity:
+                            $ref: components/headers.yaml#/caas-identity
+                        caas-credential:
+                            $ref: components/headers.yaml#/caas-credential
+                '400':
+                    $ref: components/responses.yaml#/BadRequest
+                '405':
+                    $ref: components/responses.yaml#/MethodNotAllowed
+                '409':
+                    $ref: components/responses.yaml#/Conflict
+                '413':
+                    $ref: components/responses.yaml#/HeadersTooLarge
+                '423':
+                    $ref: components/responses.yaml#/Locked
+                '429':
+                    $ref: components/responses.yaml#/TooManyRequests
+                '500':
+                    $ref: components/responses.yaml#/ProcessingError
+    /decrypt:
+        post:
+            operationId: Decodes_Data
+            tags:
+                - decode
+            description: Decrypt data
+            parameters:
+                - $ref: components/headers.yaml#/caas-identity
+                - $ref: components/headers.yaml#/caas-credential
+            responses:
+                '200':
+                    description: OK
+                    content:
+                        text/plain:
+                            schema:
+                                type: string
+                            example: "Forty Two"
+                '400':
+                    $ref: components/responses.yaml#/BadRequest
+                '401':
+                    $ref: components/responses.yaml#/AuthenticationFailed
+                '405':
+                    $ref: components/responses.yaml#/MethodNotAllowed
+                '409':
+                    $ref: components/responses.yaml#/Conflict
+                '413':
+                    $ref: components/responses.yaml#/HeadersTooLarge
+                '423':
+                    $ref: components/responses.yaml#/Locked
+                '429':
+                    $ref: components/responses.yaml#/TooManyRequests
+                '500':
+                    $ref: components/responses.yaml#/ProcessingError
+    /encrypt:
+        post:
+            operationId: Encode_data
+            tags:
+                - encode
+            description: Encrypt Data
+                parameters:
+                    caas-identity:
+                        $ref: components/headers.yaml#/caas-identity
+                    caas-credential:
+                        $ref: components/headers.yaml#/caas-credential
+            responses:
+                '200':
+                    description: OK
+                    headers:
+                        caas-identity:
+                            $ref: components/headers.yaml#/caas-identity
+                        caas-credential:
+                            $ref: components/headers.yaml#/caas-credential
+                '400':
+                    $ref: components/responses.yaml#/BadRequest
+                '401':
+                    $ref: components/responses.yaml#/AuthenticationFailed
+                '405':
+                    $ref: components/responses.yaml#/MethodNotAllowed
+                '409':
+                    $ref: components/responses.yaml#/Conflict
+                '413':
+                    $ref: components/responses.yaml#/HeadersTooLarge
+                '423':
+                    $ref: components/responses.yaml#/Locked
+                '429':
+                    $ref: components/responses.yaml#/TooManyRequests
+                '500':
+                    $ref: components/responses.yaml#/ProcessingError
+    /hash:
+        post:
+            operationId: Cria_Snapshot
+            tags:
+                - encode
+            description: Solicita a criação de um novo snapshot
+            responses:
+                '201':
+                    description: Snapshot criado
+                '400':
+                    $ref: components/responses.yaml#/BadRequest
+                '401':
+                    $ref: components/responses.yaml#/AuthenticationFailed
+                '405':
+                    $ref: components/responses.yaml#/MethodNotAllowed
+                '409':
+                    $ref: components/responses.yaml#/Conflict
+                '413':
+                    $ref: components/responses.yaml#/HeadersTooLarge
+                '423':
+                    $ref: components/responses.yaml#/Locked
+                '429':
+                    $ref: components/responses.yaml#/TooManyRequests
+                '500':
+                    $ref: components/responses.yaml#/ProcessingError
+        get:
+            operationId: Consulta_Snapshot
+            tags:
+                - encode
+            description: Consulta a situação de um snapshot
+            responses:
+                '200':
+                    description: Informações do Snapshot
+                '400':
+                    $ref: components/responses.yaml#/BadRequest
+                '401':
+                    $ref: components/responses.yaml#/AuthenticationFailed
+                '405':
+                    $ref: components/responses.yaml#/MethodNotAllowed
+                '409':
+                    $ref: components/responses.yaml#/Conflict
+                '413':
+                    $ref: components/responses.yaml#/HeadersTooLarge
+                '423':
+                    $ref: components/responses.yaml#/Locked
+                '429':
+                    $ref: components/responses.yaml#/TooManyRequests
+                '500':
+                    $ref: components/responses.yaml#/ProcessingError

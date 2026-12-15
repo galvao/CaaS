@@ -1,0 +1,6 @@
+POST http://caas/v1/encrypt
+Caas-Credential: nl/u30uYmHWFmy8tLXrrtQ==
+Caas-Key: 1M31iswfMNc8-spaHr4iLk73UPpJvNaVmFcaIAWt7wg
+caas-qualifier: sodium
+
+1234

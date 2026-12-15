@@ -1,0 +1,121 @@
+#! /usr/bin/env php
+<?php
+
+declare(strict_types = 1);
+
+$basePath = dirname(__DIR__);
+
+require $basePath . '/vendor/autoload.php';
+
+use Dotenv\Dotenv;
+
+(Dotenv::createImmutable(dirname(__DIR__)))->load();
+
+$dsns = [
+    'pgsql:dbname=' . $_ENV['DB_NAME'] . ';host=localhost',
+    'pgsql:dbname=postgres;host=localhost',
+];
+
+try {
+    $dbh = new PDO($dsns[0], $_ENV['DB_USER'], $_ENV['DB_PASS']);
+    $dbh = null;
+    echo 'Database already created.' . PHP_EOL;
+
+    exit(0);
+} catch (PDOException $e) {
+}
+
+$dbh = null;
+
+try {
+    /* $dbh = new PDO($dsns[1], 'postgres', 'p1g2s3q4l'); */
+    $dbh = new PDO($dsns[1], 'postgres', 'Who watches the Watchmen?');
+} catch (PDOException $e) {
+    echo 'Error: Postgres user password has changed.' . PHP_EOL;
+    echo 'Full Exception:' . PHP_EOL . $e->getMessage() . PHP_EOL;
+    exit(1);
+}
+
+$switched = false;
+
+foreach(scandir($basePath . '/schema-creation') as $entry) {
+    clearstatcache();
+
+    if ($entry !== '.' and $entry !== '..') {
+        if ((int)substr($entry, 0, 2) > 2 and $switched === false) {
+            $dbh = null;
+
+            try {
+                $dbh = new PDO($dsns[0], $_ENV['DB_USER'], $_ENV['DB_PASS']);
+                $switched = true;
+            } catch (PDOException $e) {
+                echo 'Error switching connection to caas as the caas user.' . PHP_EOL;
+                echo 'Full Exception:' . PHP_EOL . $e->getMessage() . PHP_EOL;
+                exit(1);
+            }
+        }
+
+        if (($sql = file_get_contents($basePath . '/schema-creation/' . $entry)) === false) {
+            echo 'Error getting the contents of ' . $entry . '.' . PHP_EOL;
+            exit(1);
+        }
+
+        try {
+            $sth = $dbh->prepare($sql);
+        } catch (PDOException $e) {
+                echo 'Error preparing the ' . $entry . ' query.' . PHP_EOL;
+                echo 'Full Exception:' . PHP_EOL . $e->getMessage() . PHP_EOL;
+                exit(1);
+        }
+
+        echo 'Executing: ' . $entry . ' ... ';
+
+        try {
+            $sth->execute();
+            echo 'OK' . PHP_EOL;
+        } catch (PDOException $e) {
+                echo PHP_EOL . 'Error executing the ' . $entry . ' query.' . PHP_EOL;
+                echo 'Full Exception:' . PHP_EOL . $e->getMessage() . PHP_EOL;
+                exit(1);
+        }
+    }
+}
+
+$dbh = null;
+
+try {
+    $dbh = new PDO($dsns[1], 'postgres', 'p1g2s3q4l');
+} catch (PDOException $e) {
+    echo 'Error: Postgres user password has changed.' . PHP_EOL;
+    echo 'Full Exception:' . PHP_EOL . $e->getMessage() . PHP_EOL;
+    exit(1);
+}
+
+echo 'Changing the Postgres user password ... ';
+
+$sql = "ALTER ROLE postgres WITH ENCRYPTED PASSWORD '" . $_ENV['PG_NEW_PASS'] . "';";
+
+try {
+    $sth = $dbh->prepare($sql);
+} catch (PDOException $e) {
+        echo PHP_EOL . 'Error preparing the query.' . PHP_EOL;
+        echo 'Full Exception:' . PHP_EOL . $e->getMessage() . PHP_EOL;
+        exit(1);
+}
+
+try {
+    $sth->execute();
+    echo 'OK' . PHP_EOL;
+} catch (PDOException $e) {
+        echo PHP_EOL . 'Error changing the Postgres user password. The old password remains.' . PHP_EOL;
+        echo 'Full Exception:' . PHP_EOL . $e->getMessage() . PHP_EOL;
+        exit(1);
+}
+
+echo 'Postgres user (the database superuser) password changed to the one defined in the .env file.' . PHP_EOL . PHP_EOL;
+echo 'ATTENTION, HIGHLY RECOMMENDED: ' . PHP_EOL;
+echo 'Save the new Postgres password to a safe place (you can use CaaS for it!) and delete the .env line that defines it.' . PHP_EOL;
+
+$dbh = null;
+
+exit(0);
