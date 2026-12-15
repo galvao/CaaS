@@ -37,7 +37,6 @@ use ParagonIE\Paseto\{
 use Symfony\Component\Uid\Uuid;
 
 use App\{
-    Handler\SignupHandler,
     Model\Access,
     Model\Token,
     Service\TokenService,
@@ -153,7 +152,7 @@ class AuthMiddleware implements MiddlewareInterface
             return new EmptyResponse(429, ['Retry-After' => $ttw]);
         }
 
-        $expirationDate = DateTimeImmutable::createFromFormat(SignupHandler::DTF, $record->expires_at);
+        $expirationDate = DateTimeImmutable::createFromFormat($_ENV['DATETIME_FORMAT'], $record->expires_at);
 
         if ($expirationDate <= $now) {
             $ttw = ($expirationDate->diff($now))->format('%H') * 60;

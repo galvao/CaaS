@@ -41,8 +41,6 @@ use App\{
 
 final class SignupHandler implements RequestHandlerInterface
 {
-    const DTF = 'Y-m-d H:i:s O';
-
     public function __construct(
         private readonly string $containerName,
         private readonly RouterInterface $router,
@@ -68,7 +66,7 @@ final class SignupHandler implements RequestHandlerInterface
                     hex2bin($_ENV['API_CRYPTO_KEY'])
                 )
             ),
-            'created_at' => $now->format(self::DTF),
+            'created_at' => $now->format($_ENV['DATETIME_FORMAT']),
         ]);
 
         unset($data->id);
@@ -93,8 +91,8 @@ final class SignupHandler implements RequestHandlerInterface
             'password' => password_hash($responseHeaders['caas-credential'], PASSWORD_ARGON2ID),
             'contents' => (string)$token->getToken(),
             'usage' => 0,
-            'created_at' => $now->format(self::DTF),
-            'expires_at' => $expires->format(self::DTF),
+            'created_at' => $now->format($_ENV['DATETIME_FORMAT']),
+            'expires_at' => $expires->format($_ENV['DATETIME_FORMAT']),
         ]);
 
         try {

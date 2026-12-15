@@ -49,7 +49,6 @@ use Psr\Http\{
 use Symfony\Component\Uid\Uuid;
 
 use App\{
-    Handler\SignupHandler,
     Model\Access,
     Model\Token,
     Service\TokenService,
@@ -126,8 +125,8 @@ final class TokenHandler implements RequestHandlerInterface
             'key_string' => password_hash($token->getKey()->encode(), PASSWORD_ARGON2ID),
             'contents' => (string)$token->getToken(),
             'usage' => 0,
-            'updated_at' => $now->format(SignupHandler::DTF),
-            'expires_at' => $expires->format(SignupHandler::DTF),
+            'updated_at' => $now->format($_ENV['DATETIME_FORMAT']),
+            'expires_at' => $expires->format($_ENV['DATETIME_FORMAT']),
         ]);
 
         try {
@@ -142,7 +141,7 @@ final class TokenHandler implements RequestHandlerInterface
 
         return new EmptyResponse(204, [
             'caas-key' => $token->getKey()->encode(),
-            'caas-reason' => 'Token renewed until: ' . $expires->format(SignupHandler::DTF),
+            'caas-reason' => 'Token renewed until: ' . $expires->format($_ENV['DATETIME_FORMAT']),
         ]);
     }
 }

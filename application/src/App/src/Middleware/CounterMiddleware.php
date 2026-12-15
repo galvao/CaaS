@@ -21,7 +21,6 @@ use Psr\Http\{
 };
 
 use App\{
-    Handler\SignupHandler,
     Model\Access,
     Model\Token,
 };
@@ -92,7 +91,7 @@ class CounterMiddleware implements MiddlewareInterface
         $data = new Token([
             'access_id' => $record->access_id,
             'usage' => $record->usage + 1,
-            'updated_at' => $now->format(SignupHandler::DTF),
+            'updated_at' => $now->format($_ENV['DATETIME_FORMAT']),
         ]);
 
         $dgw->update(
