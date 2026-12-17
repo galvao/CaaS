@@ -1,8 +1,10 @@
 POST http://caas/v1/encrypt
-Caas-Credential: DQmE5ruOMsA4B77qYF/rYQ==
-Caas-Key: s9AfpSKp0gR3sllwVZfGJcB1umCB4MBRB4OvgMxPmoo
+Caas-Credential: b+qpTraSvIw7XzhnWuxykw==
+Caas-Key: rA2EL9rSMbzhIfPnKNOhBMw74l205DByvW4Hlsaa9_s
 caas-qualifier: zupt
 
 {
     "raw_data": "1234"
 }
+
+

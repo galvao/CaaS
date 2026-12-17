@@ -39,8 +39,6 @@ class TokenService
         $this->key = $key ?? new SymmetricKey(random_bytes(32));
         $expiration = $expiration ?? $now->add(new DateInterval($_ENV['TOKEN_TTL']));
 
-
-
         $this->token = (new Builder())
             ->setVersion(new Version6)
             ->setPurpose(Purpose::local())
@@ -64,10 +62,6 @@ class TokenService
         return $this->key;
     }
 
-    private function renew(DateTimeImmutable $expiration): void
-    {
-    }
-
     public function isValid(string $contents): bool
     {
         $parser = new Parser()
@@ -79,7 +73,6 @@ class TokenService
         try {
             $token = $parser->parse($contents);
         } catch (PasetoException $ex) {
-            throw $ex;
             return false;
         }
 

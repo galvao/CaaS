@@ -129,13 +129,18 @@ class AuthMiddleware implements MiddlewareInterface
             return new EmptyResponse(401, ['caas-reason' => 'Invalid access key and/or password.']);
         }
 
+        $expirationDate = DateTimeImmutable::createFromFormat($_ENV['DATETIME_FORMAT'], $record->expires_at);
+
         if ($request->getRequestTarget() === '/v1/token') {
-            sleep($napTime);
-            return $handler->handle($request);
+            if ((int)$record->usage >= (int)$_ENV['USAGE_LIMIT'] or $expirationDate < $now) {
+                sleep($napTime);
+                return $handler->handle($request);
+            } else {
+                return new EmptyResponse(406, ['caas-reason' => 'Token is not acceptable for renewal.']);
+            }
         }
 
         $key = SymmetricKey::fromEncodedString($key);
-        $expirationDate = DateTimeImmutable::createFromFormat($_ENV['DATETIME_FORMAT'], $record->expires_at);
 
         $token = new TokenService($ipAddr, $key, $expirationDate);
 

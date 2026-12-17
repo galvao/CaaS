@@ -77,7 +77,7 @@ final class SignupHandler implements RequestHandlerInterface
             $dgw->insert($data, null);
             $accessId = (int)$this->dbAdapter->getDriver()->getLastGeneratedValue('access_id_seq');
         } catch (Exception $e) {
-            return new EmptyResponse(500, ['caas-reason' => $e->getMessage()]);
+            return new EmptyResponse(403, ['caas-reason' => 'Invalid IP Address']);
         }
 
         $token = new TokenService($ipAddr, null, null, $expires);

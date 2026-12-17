@@ -81,7 +81,6 @@ final class TokenHandler implements RequestHandlerInterface
                 )
             );
 
-
         $data = new Access([
             'ip_address' => $ipAddr,
         ]);
