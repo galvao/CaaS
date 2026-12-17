@@ -36,8 +36,6 @@ use App\{
 
 final class HashHandler implements RequestHandlerInterface
 {
-    const DTF = 'Y-m-d H:i:s O';
-
     public function __construct(
         private readonly string $containerName,
         private readonly RouterInterface $router,
@@ -59,13 +57,13 @@ final class HashHandler implements RequestHandlerInterface
             ]);
         }
 
-        $body = $request->getBody()->getContents();
+        $body = json_decode($request->getBody()->getContents());
 
         if (substr($requestedAlgo, 0, 6) === 'argon2') {
             $requestedAlgo = constant('PASSWORD_' . strtoupper($requestedAlgo));
-            $result = password_hash($body, $requestedAlgo);
+            $result = password_hash($body->raw_data, $requestedAlgo);
         } else {
-            $result = hash($requestedAlgo, $body);
+            $result = hash($requestedAlgo, $body->raw_data);
         }
 
         return new TextResponse($result, 200, ['Content-Type' => 'text/plain']);

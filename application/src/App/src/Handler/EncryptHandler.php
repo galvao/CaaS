@@ -35,8 +35,6 @@ use App\{
 
 final class EncryptHandler implements RequestHandlerInterface
 {
-    const DTF = 'Y-m-d H:i:s O';
-
     public function __construct(
         private readonly string $containerName,
         private readonly RouterInterface $router,
@@ -62,7 +60,7 @@ final class EncryptHandler implements RequestHandlerInterface
             ]);
         }
 
-        $body = $request->getBody()->getContents();
+        $body = json_decode($request->getBody()->getContents());
 
         $responseHeaders = ['Content-Type' => 'application/json'];
 
@@ -79,7 +77,7 @@ final class EncryptHandler implements RequestHandlerInterface
             $result['caas_crypto_key'] = base64_encode($key);
             $result['encrypted_data'] = base64_encode(
                 sodium_crypto_secretbox(
-                    $body,
+                    $body->raw_data,
                     $nonce,
                     $key,
                 )
@@ -87,7 +85,7 @@ final class EncryptHandler implements RequestHandlerInterface
         } else if ($requestedAlgo === 'zupt') {
             $zupt = new \Zupt\Zupt();
             $keyPair = $zupt->generateKeyPair();
-            $data = $zupt->encrypt($keyPair['publicKey'], $body);
+            $data = $zupt->encrypt($keyPair['publicKey'], $body->raw_data);
 
             $result = [
                 'caas_crypto_key' => base64_encode($keyPair['publicKey']),
@@ -97,6 +95,6 @@ final class EncryptHandler implements RequestHandlerInterface
             ];
         }
 
-        return new TextResponse(json_encode($result), 200, $responseHeaders);
+        return new JsonResponse($result, 200, $responseHeaders);
     }
 }

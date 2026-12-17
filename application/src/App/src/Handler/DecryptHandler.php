@@ -15,10 +15,12 @@ use Laminas\{
     Diactoros\Response\TextResponse,
     ServiceManager\ServiceManager,
 };
+
 use Mezzio\Router\{
     LaminasRouter,
     RouterInterface,
 };
+
 use Psr\Http\{
     Message\ResponseInterface,
     Message\ServerRequestInterface,
@@ -36,8 +38,6 @@ use App\{
 
 final class DecryptHandler implements RequestHandlerInterface
 {
-    const DTF = 'Y-m-d H:i:s O';
-
     public function __construct(
         private readonly string $containerName,
         private readonly RouterInterface $router,

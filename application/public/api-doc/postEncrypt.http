@@ -1,6 +1,9 @@
 POST http://caas/v1/encrypt
-Caas-Credential: nl/u30uYmHWFmy8tLXrrtQ==
-Caas-Key: 1M31iswfMNc8-spaHr4iLk73UPpJvNaVmFcaIAWt7wg
+Content-Type: application/json
+Caas-Credential: DQmE5ruOMsA4B77qYF/rYQ==
+Caas-Key: s9AfpSKp0gR3sllwVZfGJcB1umCB4MBRB4OvgMxPmoo
 caas-qualifier: sodium
 
-1234
+{
+    "raw_data": "1234"
+}

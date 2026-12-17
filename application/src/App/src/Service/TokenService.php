@@ -30,12 +30,16 @@ class TokenService
 
     public function __construct(
         string $ipAddr,
+        ?SymmetricKey $key = null,
+        ?DateTimeImmutable $expiration = null
     )
     {
         $now = new DateTimeImmutable();
 
-        $this->key = new SymmetricKey(random_bytes(32));
-        $expiration = $now->add(new DateInterval($_ENV['TOKEN_TTL']));
+        $this->key = $key ?? new SymmetricKey(random_bytes(32));
+        $expiration = $expiration ?? $now->add(new DateInterval($_ENV['TOKEN_TTL']));
+
+
 
         $this->token = (new Builder())
             ->setVersion(new Version6)
@@ -75,6 +79,7 @@ class TokenService
         try {
             $token = $parser->parse($contents);
         } catch (PasetoException $ex) {
+            throw $ex;
             return false;
         }
 

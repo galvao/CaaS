@@ -53,8 +53,9 @@ class AuthMiddleware implements MiddlewareInterface
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        if ($request->getRequestTarget() === '/v1/signup' or $request->getRequestTarget() === '/v1/token') {
-            $napTime = random_int((int)$_ENV['PUBLIC_THROTTLE_MIN'], (int)$_ENV['PUBLIC_THROTTLE_MAX']);
+        $napTime = random_int((int)$_ENV['PUBLIC_THROTTLE_MIN'], (int)$_ENV['PUBLIC_THROTTLE_MAX']);
+
+        if ($request->getRequestTarget() === '/v1/signup') {
             sleep($napTime);
             return $handler->handle($request);
         }
@@ -62,8 +63,9 @@ class AuthMiddleware implements MiddlewareInterface
         $headers = $request->getHeaders();
 
         $key = $headers['caas-key'][0];
-
         $password = $headers['caas-credential'][0];
+
+        $now = new DateTimeImmutable();
 
         if (empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
             $ipAddr = $_SERVER['REMOTE_ADDR'];
@@ -127,23 +129,20 @@ class AuthMiddleware implements MiddlewareInterface
             return new EmptyResponse(401, ['caas-reason' => 'Invalid access key and/or password.']);
         }
 
-
         if ($request->getRequestTarget() === '/v1/token') {
-            $napTime = random_int((int)$_ENV['PUBLIC_THROTTLE_MIN'], (int)$_ENV['PUBLIC_THROTTLE_MAX']);
             sleep($napTime);
             return $handler->handle($request);
         }
 
         $key = SymmetricKey::fromEncodedString($key);
+        $expirationDate = DateTimeImmutable::createFromFormat($_ENV['DATETIME_FORMAT'], $record->expires_at);
 
-        $token = new TokenService($ipAddr, $record->contents, $key);
+        $token = new TokenService($ipAddr, $key, $expirationDate);
 
         if ($token->isValid($record->contents) === false) {
             return new EmptyResponse(403, ['caas-reason' => 'Invalid or expired token. Try renewing it at /v1/token.']);
         }
 
-
-        $now = new DateTimeImmutable();
 
         if ((int)$record->usage >= $_ENV['USAGE_LIMIT']) {
             $renewalDate = $now->add(new DateInterval($_ENV['USAGE_WATING_TIME']));
@@ -151,8 +150,6 @@ class AuthMiddleware implements MiddlewareInterface
 
             return new EmptyResponse(429, ['Retry-After' => $ttw]);
         }
-
-        $expirationDate = DateTimeImmutable::createFromFormat($_ENV['DATETIME_FORMAT'], $record->expires_at);
 
         if ($expirationDate <= $now) {
             $ttw = ($expirationDate->diff($now))->format('%H') * 60;
