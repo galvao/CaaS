@@ -51,6 +51,7 @@ use Symfony\Component\Uid\Uuid;
 use App\{
     Model\Access,
     Model\Token,
+    Service\LogService as Log,
     Service\TokenService,
 };
 
@@ -66,6 +67,7 @@ final class TokenHandler implements RequestHandlerInterface
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
+        $log = Log::getLog();
         $responseHeaders = [];
 
         $now = new DateTimeImmutable();
@@ -94,6 +96,7 @@ final class TokenHandler implements RequestHandlerInterface
         );
 
         if (count($recordSet) !== 1) {
+            $log->warn('Attempt to fetch Token for renewal failed: access not found');
             return new EmptyResponse(403, ['caas-reason' => 'Invalid access.']);
         }
 
@@ -110,6 +113,7 @@ final class TokenHandler implements RequestHandlerInterface
         );
 
         if (count($recordSet) !== 1) {
+            $log->warn('Attempt to fetch Token for renewal failed: token not found');
             return new EmptyResponse(403, ['caas-reason' => 'Invalid access.']);
         }
 
@@ -135,9 +139,11 @@ final class TokenHandler implements RequestHandlerInterface
                 new Predicate()->equalTo('access_id', $accessId),
             );
         } catch (Exception $e) {
+            $log->warn('Couldn\'t update Token for renewal.');
             return new EmptyResponse(500, ['caas-reason' => $e->getMessage()]);
         }
 
+        $log->warn('Token renewed.');
         return new EmptyResponse(204, [
             'caas-key' => $token->getKey()->encode(),
             'caas-reason' => 'Token renewed until: ' . $expires->format($_ENV['DATETIME_FORMAT']),

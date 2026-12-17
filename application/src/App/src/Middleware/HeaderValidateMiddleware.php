@@ -20,6 +20,8 @@ use Psr\Http\{
     Server\RequestHandlerInterface,
 };
 
+use App\Service\LogService as Log;
+
 class HeaderValidateMiddleware implements MiddlewareInterface
 {
     private $dbAdapter;
@@ -31,12 +33,15 @@ class HeaderValidateMiddleware implements MiddlewareInterface
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
+        $log = Log::getLog();
+
         if ($request->getRequestTarget() === '/v1/signup') {
             return $handler->handle($request);
         } else if ($request->getRequestTarget() === '/v1/token') {
             if (!$request->hasHeader('caas-key') or
                 !$request->hasHeader('caas-credential')) {
 
+                $log->info('Insufficient headers to authenticate.');
                 return new EmptyResponse(400, ['caas-reason' => 'Insufficient Headers.']);
             }
 
@@ -49,6 +54,7 @@ class HeaderValidateMiddleware implements MiddlewareInterface
             !$request->hasHeader('caas-credential') or
             !$request->hasHeader('caas-qualifier')) {
 
+            $log->info('Insufficient headers to authenticate or process.');
             return new EmptyResponse(400, ['caas-reason' => 'Insufficient Headers.']);
         }
 
@@ -73,6 +79,7 @@ class HeaderValidateMiddleware implements MiddlewareInterface
         }
 
         if ($offense) {
+            $log->info('Invalid headers to process.');
             return new EmptyResponse($status, ['caas-offending-headers' => implode(', ', $offendingHeaders)]);
         }
 

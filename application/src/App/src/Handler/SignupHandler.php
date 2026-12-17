@@ -36,6 +36,7 @@ use Symfony\Component\Uid\Uuid;
 use App\{
     Model\Access,
     Model\Token,
+    Service\LogService as Log,
     Service\TokenService,
 };
 
@@ -51,6 +52,7 @@ final class SignupHandler implements RequestHandlerInterface
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
+        $log = Log::getLog();
         $responseHeaders = [];
 
         $now = new DateTimeImmutable();
@@ -77,6 +79,7 @@ final class SignupHandler implements RequestHandlerInterface
             $dgw->insert($data, null);
             $accessId = (int)$this->dbAdapter->getDriver()->getLastGeneratedValue('access_id_seq');
         } catch (Exception $e) {
+            $log->error('Couldn\'t insert a new access.');
             return new EmptyResponse(403, ['caas-reason' => 'Invalid IP Address']);
         }
 
@@ -98,9 +101,11 @@ final class SignupHandler implements RequestHandlerInterface
         try {
             $dgw->insert($secondaryData);
         } catch (Exception $e) {
+            $log->error('Couldn\'t insert a new token.');
             return new EmptyResponse(500, ['caas-reason' => $e->getMessage()]);
         }
 
+        $log->info('New signup registered.');
         return new EmptyResponse(201, $responseHeaders);
     }
 }

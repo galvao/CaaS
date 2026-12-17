@@ -39,6 +39,7 @@ use Symfony\Component\Uid\Uuid;
 use App\{
     Model\Access,
     Model\Token,
+    Service\LogService as Log,
     Service\TokenService,
 };
 
@@ -53,6 +54,8 @@ class AuthMiddleware implements MiddlewareInterface
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
+        $log = Log::getLog();
+
         $napTime = random_int((int)$_ENV['PUBLIC_THROTTLE_MIN'], (int)$_ENV['PUBLIC_THROTTLE_MAX']);
 
         if ($request->getRequestTarget() === '/v1/signup') {
@@ -74,10 +77,12 @@ class AuthMiddleware implements MiddlewareInterface
         }
 
         if (empty($ipAddr)) {
+            $log->warn('Access attempt without IP.');
             return new EmptyResponse(401, ['caas-reason' => 'No IP address to signup.']);
         }
 
         if (filter_var($ipAddr, FILTER_VALIDATE_IP) == false) {
+            $log->warn('Access attempt with invalid IP.');
             return new EmptyResponse(401, ['caas-reason' => 'Invalid IP address.']);
         }
 
@@ -100,6 +105,7 @@ class AuthMiddleware implements MiddlewareInterface
         );
 
         if (count($recordSet) === 0) {
+            $log->warn('After access query, access attempt with invalid IP.');
             return new EmptyResponse(401, ['caas-reason' => 'Invalid IP address.']);
         }
 
@@ -116,16 +122,19 @@ class AuthMiddleware implements MiddlewareInterface
         );
 
         if (count($recordSet) !== 1) {
+            $log->warn('After token query, access attempt with invalid IP.');
             return new EmptyResponse(401, ['caas-reason' => 'Invalid IP address.']);
         }
 
         $record = $recordSet[0];
 
         if (!password_verify($key, $record->key_string)) {
+            $log->warn('Invalid login attempt with wrong key.');
             return new EmptyResponse(401, ['caas-reason' => 'Invalid access key and/or password.']);
         }
 
         if (!password_verify($password, $record->password)) {
+            $log->warn('Invalid login attempt with wrong password.');
             return new EmptyResponse(401, ['caas-reason' => 'Invalid access key and/or password.']);
         }
 
@@ -136,6 +145,7 @@ class AuthMiddleware implements MiddlewareInterface
                 sleep($napTime);
                 return $handler->handle($request);
             } else {
+                $log->warn('Invalid token for renewal.');
                 return new EmptyResponse(406, ['caas-reason' => 'Token is not acceptable for renewal.']);
             }
         }
@@ -145,28 +155,22 @@ class AuthMiddleware implements MiddlewareInterface
         $token = new TokenService($ipAddr, $key, $expirationDate);
 
         if ($token->isValid($record->contents) === false) {
-            return new EmptyResponse(403, ['caas-reason' => 'Invalid or expired token. Try renewing it at /v1/token.']);
+            $log->info('Invalid or Expired Token.');
+            return new EmptyResponse(403, ['caas-reason' => 'Invalid or expired token. Get a new one at /v1/token.']);
         }
 
 
         if ((int)$record->usage >= $_ENV['USAGE_LIMIT']) {
-            $renewalDate = $now->add(new DateInterval($_ENV['USAGE_WATING_TIME']));
-            $ttw = ($renewalDate->diff($now))->format('%H') * 60;
-
-            return new EmptyResponse(429, ['Retry-After' => $ttw]);
+            $log->info('Usage limit reached.');
+            return new EmptyResponse(429, ['caas-reason' => 'Usage limit reached. Get a new token at /v1/token']);
         }
 
         if ($expirationDate <= $now) {
             $ttw = ($expirationDate->diff($now))->format('%H') * 60;
 
-            return new EmptyResponse(412, ['Retry-After' => $ttw]);
+            $log->info('Expired token.');
+            return new EmptyResponse(412, ['caas-reason' => 'Token expired. Get a new one at /v1/token']);
         }
-
-        $recordSet = $dgw->fetch(
-            new Token(),
-            null,
-
-        );
 
         return $handler->handle($request);
     }

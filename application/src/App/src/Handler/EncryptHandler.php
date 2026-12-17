@@ -28,9 +28,7 @@ use Psr\Http\{
 use Symfony\Component\Uid\Uuid;
 
 use App\{
-    Service\DataGateway,
-    Model\Access,
-    Model\Token,
+    Service\LogService as Log,
 };
 
 final class EncryptHandler implements RequestHandlerInterface
@@ -44,16 +42,14 @@ final class EncryptHandler implements RequestHandlerInterface
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $availableAlgos = ['sodium'];
-
-        if (extension_loaded('FFI')) {
-            $availableAlgos[] = 'zupt';
-        }
+        $log = Log::getLog();
+        $availableAlgos = ['sodium', 'zupt'];
 
         $requestedAlgo = $request->getHeader('caas-qualifier');
         $requestedAlgo = $requestedAlgo[0];
 
         if (!in_array($requestedAlgo, $availableAlgos)) {
+            $log->info('Invalid encryption algo.');
             return new EmptyResponse(400, [
                 'caas-offending-headers' => 'caas-qualifier',
                 'caas-reason' => 'Hashing algo ' . $requestedAlgo . ' does not exist.',
@@ -82,6 +78,7 @@ final class EncryptHandler implements RequestHandlerInterface
                     $key,
                 )
             );
+            $log->info('Executed encryption with sodium.');
         } else if ($requestedAlgo === 'zupt') {
             $zupt = new \Zupt\Zupt();
             $keyPair = $zupt->generateKeyPair();
@@ -93,6 +90,7 @@ final class EncryptHandler implements RequestHandlerInterface
                 'caas_crypto_header' => base64_encode($data['encHeader']),
                 'encrypted_data' => base64_encode($data['ciphertext']),
             ];
+            $log->info('Executed encryption with libzupt.');
         }
 
         return new JsonResponse($result, 200, $responseHeaders);

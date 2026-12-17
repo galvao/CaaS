@@ -30,10 +30,7 @@ use Psr\Http\{
 use Symfony\Component\Uid\Uuid;
 
 use App\{
-    Service\DataGateway,
-    Service\ZuptDetector,
-    Model\Access,
-    Model\Token,
+    Service\LogService as Log,
 };
 
 final class DecryptHandler implements RequestHandlerInterface
@@ -47,18 +44,14 @@ final class DecryptHandler implements RequestHandlerInterface
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $availableAlgos = ['sodium'];
+        $log = Log::getLog();
+        $availableAlgos = ['sodium', 'zupt'];
 
         $requestedAlgo = $request->getHeader('caas-qualifier');
         $requestedAlgo = $requestedAlgo[0];
 
-        $z = new ZuptDetector;
-
-        if ($z() === true) {
-            $availableAlgos[] = 'zupt';
-        }
-
         if (!in_array($requestedAlgo, $availableAlgos)) {
+            $log->info('Invalid decryption algo.');
             return new EmptyResponse(400, [
                 'caas-offending-headers' => 'caas-qualifier',
                 'caas-reason' => 'Hashing algo ' . $requestedAlgo . ' does not exist.',
@@ -76,12 +69,16 @@ final class DecryptHandler implements RequestHandlerInterface
             $data = base64_decode($body->encrypted_data);
 
             $result = $zupt->decrypt($privateKey, $data, $header);
+
+            $log->info('Executed decryption with libzupt.');
         } else if ($requestedAlgo === 'sodium') {
             $nonce = base64_decode($body->caas_crypto_nonce);
             $key = base64_decode($body->caas_crypto_key);
             $data = base64_decode($body->encrypted_data);
 
             $result = sodium_crypto_secretbox_open($data, $nonce, $key);
+
+            $log->info('Executed decryption with sodium.');
         }
 
         return new TextResponse($result, 200, [

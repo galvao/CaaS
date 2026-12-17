@@ -23,6 +23,7 @@ use Psr\Http\{
 use App\{
     Model\Access,
     Model\Token,
+    Service\LogService as Log,
 };
 
 class CounterMiddleware implements MiddlewareInterface
@@ -36,6 +37,8 @@ class CounterMiddleware implements MiddlewareInterface
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
+        $log = Log::getLog();
+
         if ($request->getRequestTarget() === '/v1/signup' or $request->getRequestTarget() === '/v1/token') {
             return $handler->handle($request);
         }
@@ -44,14 +47,6 @@ class CounterMiddleware implements MiddlewareInterface
             $ipAddr = $_SERVER['REMOTE_ADDR'];
         } else {
             $ipAddr = $_SERVER['HTTP_X_FORWARDED_FOR'];
-        }
-
-        if (empty($ipAddr)) {
-            return new EmptyResponse(401, ['caas-reason' => 'No IP address to signup.']);
-        }
-
-        if (filter_var($ipAddr, FILTER_VALIDATE_IP) == false) {
-            return new EmptyResponse(401, ['caas-reason' => 'Invalid IP address.']);
         }
 
         $data = new Access([
@@ -73,6 +68,7 @@ class CounterMiddleware implements MiddlewareInterface
         );
 
         if (count($recordSet) === 0) {
+            $log->warn('Couldn\'t findd access to increment count.');
             return new EmptyResponse(401, ['caas-reason' => 'Invalid IP address.']);
         }
 
@@ -85,6 +81,11 @@ class CounterMiddleware implements MiddlewareInterface
         );
 
         $record = $recordSet[0];
+
+        if (count($recordSet) === 0) {
+            $log->warn('Couldn\'t findd token to increment count.');
+            return new EmptyResponse(401, ['caas-reason' => 'Invalid IP address.']);
+        }
 
         $now = new DateTimeImmutable();
 
@@ -103,4 +104,3 @@ class CounterMiddleware implements MiddlewareInterface
         return $handler->handle($request);
     }
 }
-

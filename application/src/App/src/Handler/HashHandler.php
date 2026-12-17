@@ -30,8 +30,7 @@ use Psr\Http\{
 use Symfony\Component\Uid\Uuid;
 
 use App\{
-    Model\Access,
-    Model\Token,
+    Service\LogService as Log,
 };
 
 final class HashHandler implements RequestHandlerInterface
@@ -45,12 +44,15 @@ final class HashHandler implements RequestHandlerInterface
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
+        $log = Log::getLog();
+
         $requestedAlgo = $request->getHeader('caas-qualifier');
         $requestedAlgo = $requestedAlgo[0];
 
         $availableAlgos = array_merge(array_values(hash_algos()), array_values(password_algos()));
 
         if (!in_array($requestedAlgo, $availableAlgos)) {
+            $log->info('Invalid hashing algo.');
             return new EmptyResponse(400, [
                 'caas-offending-headers' => 'caas-qualifier',
                 'caas-reason' => 'Hashing algo ' . $requestedAlgo . ' does not exist.',
@@ -66,6 +68,7 @@ final class HashHandler implements RequestHandlerInterface
             $result = hash($requestedAlgo, $body->raw_data);
         }
 
+        $log->info('Executed hashing with ' . $requestedAlgo .  '.');
         return new TextResponse($result, 200, ['Content-Type' => 'text/plain']);
     }
 }
