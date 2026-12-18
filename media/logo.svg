@@ -2,9 +2,9 @@
 <!-- Created with Inkscape (http://www.inkscape.org/) -->
 
 <svg
-   width="210mm"
-   height="297mm"
-   viewBox="0 0 210 297"
+   width="156.44925mm"
+   height="157.50758mm"
+   viewBox="0 0 156.44925 157.50758"
    version="1.1"
    id="svg1"
    inkscape:version="1.4.4 (unknown)"
@@ -23,21 +23,23 @@
      inkscape:pagecheckerboard="0"
      inkscape:deskcolor="#d1d1d1"
      inkscape:document-units="mm"
-     inkscape:zoom="0.75098906"
-     inkscape:cx="607.86505"
-     inkscape:cy="630.50186"
+     inkscape:zoom="1.4160826"
+     inkscape:cx="295.53361"
+     inkscape:cy="297.65213"
      inkscape:window-width="1920"
      inkscape:window-height="1052"
      inkscape:window-x="0"
      inkscape:window-y="0"
      inkscape:window-maximized="1"
-     inkscape:current-layer="layer1" />
+     inkscape:current-layer="layer1"
+     showgrid="false" />
   <defs
      id="defs1" />
   <g
      inkscape:label="Layer 1"
      inkscape:groupmode="layer"
-     id="layer1">
+     id="layer1"
+     transform="translate(-26.775375,-69.74621)">
     <g
        id="g6"
        transform="translate(16.393244,22.54805)">
