@@ -1,4 +1,5 @@
 .env
+*.http
 /.phpcs-cache
 /.psalm-cache
 /.phpunit.cache
