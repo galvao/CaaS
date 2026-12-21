@@ -58,6 +58,22 @@ class AuthMiddleware implements MiddlewareInterface
 
         $napTime = random_int((int)$_ENV['PUBLIC_THROTTLE_MIN'], (int)$_ENV['PUBLIC_THROTTLE_MAX']);
 
+        if (empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+            $ipAddr = $_SERVER['REMOTE_ADDR'];
+        } else {
+            $ipAddr = $_SERVER['HTTP_X_FORWARDED_FOR'];
+        }
+
+        if (empty($ipAddr)) {
+            $log->warning('Access attempt without IP.');
+            return new EmptyResponse(401, ['caas-reason' => 'No IP address was detected.']);
+        }
+
+        if (filter_var($ipAddr, FILTER_VALIDATE_IP) === false) {
+            $log->warning('Access attempt with invalid IP.');
+            return new EmptyResponse(401, ['caas-reason' => 'Invalid IP address.']);
+        }
+
         if ($request->getRequestTarget() === '/v1/signup') {
             sleep($napTime);
             return $handler->handle($request);
@@ -69,22 +85,6 @@ class AuthMiddleware implements MiddlewareInterface
         $password = $headers['caas-credential'][0];
 
         $now = new DateTimeImmutable();
-
-        if (empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-            $ipAddr = $_SERVER['REMOTE_ADDR'];
-        } else {
-            $ipAddr = $_SERVER['HTTP_X_FORWARDED_FOR'];
-        }
-
-        if (empty($ipAddr)) {
-            $log->warn('Access attempt without IP.');
-            return new EmptyResponse(401, ['caas-reason' => 'No IP address to signup.']);
-        }
-
-        if (filter_var($ipAddr, FILTER_VALIDATE_IP) == false) {
-            $log->warn('Access attempt with invalid IP.');
-            return new EmptyResponse(401, ['caas-reason' => 'Invalid IP address.']);
-        }
 
         $data = new Access([
             'ip_address' => bin2hex(
@@ -105,7 +105,7 @@ class AuthMiddleware implements MiddlewareInterface
         );
 
         if (count($recordSet) === 0) {
-            $log->warn('After access query, access attempt with invalid IP.');
+            $log->warning('No record found after access query.');
             return new EmptyResponse(401, ['caas-reason' => 'Invalid IP address.']);
         }
 
@@ -122,19 +122,19 @@ class AuthMiddleware implements MiddlewareInterface
         );
 
         if (count($recordSet) !== 1) {
-            $log->warn('After token query, access attempt with invalid IP.');
+            $log->warning('No token found after token query.');
             return new EmptyResponse(401, ['caas-reason' => 'Invalid IP address.']);
         }
 
         $record = $recordSet[0];
 
         if (!password_verify($key, $record->key_string)) {
-            $log->warn('Invalid login attempt with wrong key.');
+            $log->warning('Invalid login attempt with wrong key.');
             return new EmptyResponse(401, ['caas-reason' => 'Invalid access key and/or password.']);
         }
 
         if (!password_verify($password, $record->password)) {
-            $log->warn('Invalid login attempt with wrong password.');
+            $log->warning('Invalid login attempt with wrong password.');
             return new EmptyResponse(401, ['caas-reason' => 'Invalid access key and/or password.']);
         }
 
@@ -145,7 +145,7 @@ class AuthMiddleware implements MiddlewareInterface
                 sleep($napTime);
                 return $handler->handle($request);
             } else {
-                $log->warn('Invalid token for renewal.');
+                $log->warning('Attempt to renewal a validd token.');
                 return new EmptyResponse(406, ['caas-reason' => 'Token is not acceptable for renewal.']);
             }
         }
