@@ -37,53 +37,44 @@ class HeaderValidateMiddleware implements MiddlewareInterface
 
         if ($request->getRequestTarget() === '/v1/signup') {
             return $handler->handle($request);
-        } else if ($request->getRequestTarget() === '/v1/token') {
-            if (!$request->hasHeader('caas-key') or
-                !$request->hasHeader('caas-credential')) {
-
-                $log->info('Insufficient headers to authenticate.');
-                return new EmptyResponse(400, ['caas-reason' => 'Insufficient Headers.']);
-            }
-
-            return $handler->handle($request);
         }
 
-        $headers = ['caas-key', 'caas-credential', 'caas-qualifier'];
-
-        if (!$request->hasHeader('caas-key') or
-            !$request->hasHeader('caas-credential') or
-            !$request->hasHeader('caas-qualifier')) {
-
-            $log->info('Insufficient headers to authenticate or process.');
-            return new EmptyResponse(400, ['caas-reason' => 'Insufficient Headers.']);
-        }
-
+        $requiredHeaders = ['caas-key', 'caas-credential'];
         $offendingHeaders = [];
-        $offense = false;
 
-        foreach ($headers as $header) {
-            $value = $request->getHeader($header);
-            $value = $value[0];
+        if ($request->getRequestTarget() !== '/v1/token') {
+            $requiredHeaders[] = 'caas-qualifier';
+        }
 
-            if(strlen($value) < 4) {
+        foreach ($requiredHeaders as $header => $value) {
+            if (!$request->hasHeader($header) or trim($value) === '') {
+                $status = 400;
+                $offendingHeaders[] = $header;
+
+                break;
+            } else if (strlen(trim($vaklue)) < 4) {
                 $status = 411;
                 $offendingHeaders[] = $header;
-                $offense = true;
+
                 break;
-            } else if(strlen($value) >= 60) {
+            } else if (strlen(trim($vaklue)) > 60) {
                 $status = 431;
                 $offendingHeaders[] = $header;
-                $offense = true;
+
                 break;
             }
         }
 
-        if ($offense) {
-            $log->info('Invalid headers to process.');
-            return new EmptyResponse($status, ['caas-offending-headers' => implode(', ', $offendingHeaders)]);
+        if (count($offendingHeaders) > 0) {
+            $msg = 'Insufficient headers to process the request.';
+            $log->info($msg . ': ' . implode(', ', $offendingHeaders));
+
+            return new EmptyResponse($status, [
+                'caas-reason' => $msg,
+                'caas-offending-headers' => $offendingHeaders,
+            ]);
         }
 
         return $handler->handle($request);
     }
 }
-
