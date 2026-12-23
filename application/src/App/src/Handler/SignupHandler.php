@@ -79,8 +79,10 @@ final class SignupHandler implements RequestHandlerInterface
             $dgw->insert($data, null);
             $accessId = (int)$this->dbAdapter->getDriver()->getLastGeneratedValue('access_id_seq');
         } catch (Exception $e) {
-            $log->error('Couldn\'t insert a new access.');
-            return new EmptyResponse(403, ['caas-reason' => 'Invalid IP Address']);
+            $log->error('Couldn\'t insert a new access:' . PHP_EOL . $e->getMessage());
+            return new EmptyResponse(500, [
+                'caas-reason' => 'Couldn\'t resgister your access.',
+            ]);
         }
 
         $token = new TokenService($ipAddr, null, null, $expires);
@@ -101,8 +103,10 @@ final class SignupHandler implements RequestHandlerInterface
         try {
             $dgw->insert($secondaryData);
         } catch (Exception $e) {
-            $log->error('Couldn\'t insert a new token.');
-            return new EmptyResponse(500, ['caas-reason' => $e->getMessage()]);
+            $log->error('Couldn\'t insert a new token:' . PHP_EOL . $e->getMessage());
+            return new EmptyResponse(500, [
+                'caas-reason' => 'Couldn\'t resgister your access key.',
+            ]);
         }
 
         $log->info('New signup registered.');
